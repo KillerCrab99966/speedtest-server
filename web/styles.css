@@ -140,6 +140,26 @@ a:visited {
 	padding: 0.5rem;
 }
 
+.results-table-pagination {
+	font-size: 1.2rem;
+	display: flex;
+	justify-content: space-between;
+	padding: 0.5rem 0.3rem 0 0.3rem;
+}
+
+.results-table-pagination-info {
+	color: var(--text-secondary);
+}
+
+.results-table-pages {
+	display: flex;
+	gap: 1rem;
+}
+
+.page-link.active {
+	font-weight: bold;
+}
+
 .screen-dimmer {
 	display: none;
 	position: fixed;

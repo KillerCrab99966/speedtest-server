@@ -59,7 +59,16 @@ async function updateResults(period) {
 		console.log("Fetched results");
 		updateCharts(latestResults, document.getElementById("chart-scale-select").value);
 		console.log("Updated charts");
-		updateTable(latestResults);
+
+		const currentPage =
+			Number(
+				document.querySelector("#results-table-pages > a.page-link.active")?.innerText,
+			) || 1;
+		updateTable(
+			latestResults,
+			currentPage,
+			Number(document.getElementById("results-per-page-select").value),
+		);
 		console.log("Updated table");
 	}
 }
@@ -204,7 +213,7 @@ function drawChart(canvasID, labels, config, data, scale) {
 	});
 }
 
-function updateTable(results) {
+function updateTable(results, currentPage, resultsPerPage) {
 	const table = document.getElementById("results-table").getElementsByTagName("tbody")[0];
 	table.innerHTML = "";
 
@@ -225,8 +234,11 @@ function updateTable(results) {
 		bytes_received: Number((r.bytes_received / (1024 * 1024)).toFixed(3)),
 	}));
 
+	updatePageInfo(processedResults, currentPage, resultsPerPage);
+	const pagedResults = pageResults(processedResults, currentPage, resultsPerPage);
+
 	// Create a row for each result
-	for (const result of processedResults) {
+	for (const result of pagedResults) {
 		const row = table.insertRow();
 
 		for (const key of keys) {
@@ -241,6 +253,76 @@ function updateTable(results) {
 			cell.innerText = result[key];
 		}
 	}
+}
+
+function updatePageInfo(results, currentPage, resultsPerPage) {
+	// Visible pages
+	const startIndex = resultsPerPage * (currentPage - 1);
+	document.getElementById("results-table-pagination-info").innerText =
+		`Showing results ${startIndex}-${Math.min(startIndex + resultsPerPage, results.length)} of ${results.length}`;
+
+	// Page buttons
+	const totalPages = Math.ceil(results.length / resultsPerPage);
+	let pageLinks = document.getElementById("results-table-pages");
+	pageLinks.innerHTML = "";
+
+	if (totalPages <= 1) return;
+
+	const maxVisiblePages = 5;
+	const siblingCount = 1;
+	let pagesToShow = [];
+
+	if (totalPages <= maxVisiblePages) {
+		// Show all pages if total is small
+		for (let i = 1; i <= totalPages; i++) {
+			pagesToShow.push(i);
+		}
+	} else {
+		// Always show first page, last page, current page, and neighbors
+		pagesToShow.push(1);
+
+		let start = Math.max(2, currentPage - siblingCount);
+		let end = Math.min(totalPages - siblingCount, currentPage + siblingCount);
+
+		if (start > 2) {
+			pagesToShow.push("...");
+		}
+
+		for (let i = start; i <= end; i++) {
+			pagesToShow.push(i);
+		}
+
+		if (end < totalPages - 1) {
+			pagesToShow.push("...");
+		}
+
+		pagesToShow.push(totalPages);
+	}
+
+	pagesToShow.forEach((p) => {
+		if (p === "...") {
+			const span = document.createElement("span");
+			span.innerText = "...";
+			span.className = "pagination-ellipsis";
+			pageLinks.appendChild(span);
+		} else {
+			const link = document.createElement("a");
+
+			link.href = "#";
+			link.classList.add("page-link");
+			link.innerText = p;
+			if (p === currentPage) {
+				link.classList.add("active");
+			}
+
+			pageLinks.appendChild(link);
+		}
+	});
+}
+
+function pageResults(results, currentPage, resultsPerPage) {
+	const startIndex = resultsPerPage * (currentPage - 1);
+	return results.slice(startIndex, startIndex + resultsPerPage);
 }
 
 async function fetchResults(period) {
@@ -277,6 +359,7 @@ async function fetchNext() {
 
 const dataDisplay = localStorage.getItem("dataDisplay") || "charts";
 const resultsPeriod = localStorage.getItem("resultsPeriod") || "24h";
+const resultsPerPage = localStorage.getItem("resultsPerPage") || "25";
 const chartScale = localStorage.getItem("chartScale") || "equal";
 
 main(resultsPeriod, chartScale);
@@ -292,7 +375,6 @@ document.getElementById("data-display-select").addEventListener("change", async 
 });
 
 document.getElementById("results-period-select").value = resultsPeriod;
-
 document.getElementById("results-period-select").addEventListener("change", async (event) => {
 	const period = event.target.value;
 	localStorage.setItem("resultsPeriod", period);
@@ -300,8 +382,15 @@ document.getElementById("results-period-select").addEventListener("change", asyn
 	await updateResults(period);
 });
 
-document.getElementById("chart-scale-select").value = chartScale;
+document.getElementById("results-per-page-select").value = resultsPerPage;
+document.getElementById("results-per-page-select").addEventListener("change", (event) => {
+	const resultsPerPage = event.target.value;
+	localStorage.setItem("resultsPerPage", resultsPerPage);
 
+	updateTable(latestResults, 1, resultsPerPage);
+});
+
+document.getElementById("chart-scale-select").value = chartScale;
 document.getElementById("chart-scale-select").addEventListener("change", async (event) => {
 	const scale = event.target.value;
 	localStorage.setItem("chartScale", scale);
@@ -326,6 +415,17 @@ document.getElementById("results-table").addEventListener("click", (event) => {
 	if (!th) return;
 
 	sortTable(th.cellIndex);
+});
+
+document.getElementById("results-table-pages").addEventListener("click", (event) => {
+	const link = event.target.closest("a.page-link");
+	if (!link) return;
+
+	updateTable(
+		latestResults,
+		Number(link.innerText),
+		Number(document.getElementById("results-per-page-select").value),
+	);
 });
 
 document.getElementById("chart-maximised-dimmer").addEventListener("click", () => {

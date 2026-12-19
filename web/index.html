@@ -30,6 +30,13 @@
 						<option value="all">All Time</option>
 					</select>
 
+					<select name="results-per-page" id="results-per-page-select">
+						<option value="10">10 per page</option>
+						<option value="25" selected>25 per page</option>
+						<option value="50">50 per page</option>
+						<option value="100">100 per page</option>
+					</select>
+
 					<select name="chart-scale" id="chart-scale-select">
 						<option value="equal">Equal Scale</option>
 						<option value="time-based">Time-Based Scale</option>
@@ -79,6 +86,10 @@
 					</thead>
 					<tbody></tbody>
 				</table>
+				<div class="results-table-pagination">
+					<span id="results-table-pagination-info" class="results-table-pagination-info"></span>
+					<div id="results-table-pages" class="results-table-pages"></div>
+				</div>
 			</div>
 		</div>
 
