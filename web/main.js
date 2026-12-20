@@ -1,5 +1,8 @@
 let nextTestStartTime;
 let latestResults;
+let sortedResults;
+let currentSortKey;
+let currentSortAsc;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -55,22 +58,26 @@ async function main(period) {
 
 async function updateResults(period) {
 	latestResults = await fetchResults(period);
-	if (latestResults) {
-		console.log("Fetched results");
-		updateCharts(latestResults, document.getElementById("chart-scale-select").value);
-		console.log("Updated charts");
-
-		const currentPage =
-			Number(
-				document.querySelector("#results-table-pages > a.page-link.active")?.innerText,
-			) || 1;
-		updateTable(
-			latestResults,
-			currentPage,
-			Number(document.getElementById("results-per-page-select").value),
-		);
-		console.log("Updated table");
+	if (!latestResults) {
+		return;
 	}
+
+	console.log("Fetched results");
+	updateCharts(latestResults, document.getElementById("chart-scale-select").value);
+	console.log("Updated charts");
+
+	if (currentSortKey) {
+		sortedResults = sortResults(latestResults, currentSortKey, currentSortAsc);
+	} else {
+		sortedResults = latestResults;
+	}
+
+	updateTable(
+		sortedResults,
+		Number(document.querySelector("#results-table-pages > a.page-link.active")?.innerText) || 1,
+		Number(document.getElementById("results-per-page-select").value),
+	);
+	console.log("Updated table");
 }
 
 function updateCharts(results, scale) {
@@ -249,52 +256,28 @@ function updateTable(results, currentPage, resultsPerPage) {
 	}
 }
 
-function sortTable(columnIndex) {
-	const table = document.getElementById("results-table");
-	const tbody = table.tBodies[0];
-	const rows = Array.from(tbody.rows);
-
-	// Get sort direction
-	const header = table.tHead.rows[0].cells[columnIndex];
-	const isAscending = header.dataset.order !== "asc";
-
-	// Reset arrows and state
-	Array.from(table.tHead.rows[0].cells).forEach((th) => {
-		delete th.dataset.order;
-		th.innerHTML = th.innerHTML.replace(/ [▲▼↕]/, " ↕");
-	});
-
-	// Set the new direction
-	header.dataset.order = isAscending ? "asc" : "desc";
-	header.innerHTML = header.innerHTML.replace(" ↕", isAscending ? " ▲" : " ▼");
-
+function sortResults(results, key, isAscending) {
 	// Sort the rows
-	rows.sort((rowA, rowB) => {
-		const cellA = rowA.cells[columnIndex].innerText.trim();
-		const cellB = rowB.cells[columnIndex].innerText.trim();
-
-		const dateA = new Date(cellA).getTime();
-		const dateB = new Date(cellB).getTime();
+	return results.toSorted((resA, resB) => {
+		const valA = resA[key];
+		const valB = resB[key];
 
 		let comparison = 0;
-		if (!isNaN(dateA) && !isNaN(dateB)) {
-			comparison = dateA - dateB;
+		if (typeof valA === "number" && typeof valB === "number") {
+			comparison = valA - valB;
 		} else {
-			const numA = parseFloat(cellA);
-			const numB = parseFloat(cellB);
+			const dateA = Date.parse(valA);
+			const dateB = Date.parse(valB);
 
-			if (!isNaN(numA) && !isNaN(numB)) {
-				comparison = numA - numB;
+			if (!isNaN(dateA) && !isNaN(dateB)) {
+				comparison = dateA - dateB;
 			} else {
-				comparison = cellA.localeCompare(cellB);
+				comparison = String(valA).localeCompare(String(valB));
 			}
 		}
 
 		return isAscending ? comparison : -comparison;
 	});
-
-	// Re-append sorted rows to the tbody
-	rows.forEach((row) => tbody.appendChild(row));
 }
 
 function updatePageInfo(results, currentPage, resultsPerPage) {
@@ -429,7 +412,7 @@ document.getElementById("results-per-page-select").addEventListener("change", (e
 	const resultsPerPage = event.target.value;
 	localStorage.setItem("resultsPerPage", resultsPerPage);
 
-	updateTable(latestResults, 1, resultsPerPage);
+	updateTable(sortedResults, 1, resultsPerPage);
 });
 
 document.getElementById("chart-scale-select").value = chartScale;
@@ -457,7 +440,28 @@ document.getElementById("results-table").addEventListener("click", (event) => {
 	const th = event.target.closest("th");
 	if (!th) return;
 
-	sortTable(th.cellIndex);
+	// Get sort direction
+	currentSortAsc = th.dataset.order !== "asc";
+
+	// Reset arrows and state
+	Array.from(document.getElementById("results-table").tHead.rows[0].cells).forEach((th) => {
+		delete th.dataset.order;
+		th.innerHTML = th.innerHTML.replace(/ [▲▼↕]/, " ↕");
+	});
+
+	// Set the new direction
+	th.dataset.order = currentSortAsc ? "asc" : "desc";
+	th.innerHTML = th.innerHTML.replace(" ↕", currentSortAsc ? " ▲" : " ▼");
+
+	// Sort results then update the table
+	currentSortKey = th.dataset.key;
+	sortedResults = sortResults(latestResults, currentSortKey, currentSortAsc);
+
+	updateTable(
+		sortedResults,
+		Number(document.querySelector("#results-table-pages > a.page-link.active")?.innerText) || 1,
+		Number(document.getElementById("results-per-page-select").value),
+	);
 });
 
 document.getElementById("results-table-pages").addEventListener("click", (event) => {
@@ -465,7 +469,7 @@ document.getElementById("results-table-pages").addEventListener("click", (event)
 	if (!link) return;
 
 	updateTable(
-		latestResults,
+		sortedResults,
 		Number(link.innerText),
 		Number(document.getElementById("results-per-page-select").value),
 	);
