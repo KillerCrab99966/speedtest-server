@@ -10,18 +10,14 @@ import (
 )
 
 type SpeedtestResult struct {
-	Timestamp     string     `json:"timestamp"`
-	Server        ServerInfo `json:"server"`
-	BytesSent     int64      `json:"bytes_sent"`
-	BytesReceived int64      `json:"bytes_received"`
-	Ping          float64    `json:"ping"`
-	Jitter        float64    `json:"jitter"`
-	Upload        float64    `json:"upload"`
-	Download      float64    `json:"download"`
-}
-
-type ServerInfo struct {
-	Name string `json:"name"`
+	Timestamp     string  `json:"timestamp"`
+	ServerName    string  `json:"server_name"`
+	BytesSent     int64   `json:"bytes_sent"`
+	BytesReceived int64   `json:"bytes_received"`
+	Ping          float64 `json:"ping"`
+	Jitter        float64 `json:"jitter"`
+	Upload        float64 `json:"upload"`
+	Download      float64 `json:"download"`
 }
 
 func initDB(path string) (*sql.DB, error) {
@@ -63,7 +59,7 @@ func saveResult(db *sql.DB, r SpeedtestResult) error {
 
 	_, err := db.Exec(insertSQL,
 		r.Timestamp,
-		r.Server.Name,
+		r.ServerName,
 		r.BytesSent,
 		r.BytesReceived,
 		r.Ping,
@@ -80,7 +76,7 @@ func getResultsAsJSON(db *sql.DB, t time.Duration) ([]byte, error) {
     SELECT json_group_array(
         json_object(
             'timestamp', timestamp,
-            'server', json_object('name', server_name),
+            'server_name', server_name,
             'bytes_sent', bytes_sent,
             'bytes_received', bytes_received,
             'ping', ping,

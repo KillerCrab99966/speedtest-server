@@ -225,7 +225,7 @@ function updateTable(results, currentPage, resultsPerPage) {
 		"bytes_received",
 		"ping",
 		"jitter",
-		"server",
+		"server_name",
 	];
 
 	const processedResults = results.map((r) => ({
@@ -244,15 +244,57 @@ function updateTable(results, currentPage, resultsPerPage) {
 		for (const key of keys) {
 			const cell = row.insertCell();
 
-			// Extract server name
-			if (key === "server") {
-				cell.innerText = result.server.name;
-				continue;
-			}
-
 			cell.innerText = result[key];
 		}
 	}
+}
+
+function sortTable(columnIndex) {
+	const table = document.getElementById("results-table");
+	const tbody = table.tBodies[0];
+	const rows = Array.from(tbody.rows);
+
+	// Get sort direction
+	const header = table.tHead.rows[0].cells[columnIndex];
+	const isAscending = header.dataset.order !== "asc";
+
+	// Reset arrows and state
+	Array.from(table.tHead.rows[0].cells).forEach((th) => {
+		delete th.dataset.order;
+		th.innerHTML = th.innerHTML.replace(/ [▲▼↕]/, " ↕");
+	});
+
+	// Set the new direction
+	header.dataset.order = isAscending ? "asc" : "desc";
+	header.innerHTML = header.innerHTML.replace(" ↕", isAscending ? " ▲" : " ▼");
+
+	// Sort the rows
+	rows.sort((rowA, rowB) => {
+		const cellA = rowA.cells[columnIndex].innerText.trim();
+		const cellB = rowB.cells[columnIndex].innerText.trim();
+
+		const dateA = new Date(cellA).getTime();
+		const dateB = new Date(cellB).getTime();
+
+		let comparison = 0;
+		if (!isNaN(dateA) && !isNaN(dateB)) {
+			comparison = dateA - dateB;
+		} else {
+			const numA = parseFloat(cellA);
+			const numB = parseFloat(cellB);
+
+			if (!isNaN(numA) && !isNaN(numB)) {
+				comparison = numA - numB;
+			} else {
+				comparison = cellA.localeCompare(cellB);
+			}
+		}
+
+		return isAscending ? comparison : -comparison;
+	});
+
+	// Re-append sorted rows to the tbody
+	rows.forEach((row) => tbody.appendChild(row));
 }
 
 function updatePageInfo(results, currentPage, resultsPerPage) {
@@ -406,6 +448,7 @@ document.getElementById("chart-grid").addEventListener("dblclick", (event) => {
 	if (!target) return;
 
 	// Maximise the chart and dim the background
+	// TODO: Change this to a dedicated button/link
 	document.getElementById("chart-maximised-dimmer").classList.add("dim");
 	target.classList.add("maximised");
 });
@@ -483,52 +526,4 @@ function updateThemeLinkText(theme) {
 			document.getElementById("change-theme-link").innerText = "Dark";
 			break;
 	}
-}
-
-function sortTable(columnIndex) {
-	const table = document.getElementById("results-table");
-	const tbody = table.tBodies[0];
-	const rows = Array.from(tbody.rows);
-
-	// Get sort direction
-	const header = table.tHead.rows[0].cells[columnIndex];
-	const isAscending = header.dataset.order !== "asc";
-
-	// Reset arrows and state
-	Array.from(table.tHead.rows[0].cells).forEach((th) => {
-		delete th.dataset.order;
-		th.innerHTML = th.innerHTML.replace(/ [▲▼↕]/, " ↕");
-	});
-
-	// Set the new direction
-	header.dataset.order = isAscending ? "asc" : "desc";
-	header.innerHTML = header.innerHTML.replace(" ↕", isAscending ? " ▲" : " ▼");
-
-	// Sort the rows
-	rows.sort((rowA, rowB) => {
-		const cellA = rowA.cells[columnIndex].innerText.trim();
-		const cellB = rowB.cells[columnIndex].innerText.trim();
-
-		const dateA = new Date(cellA).getTime();
-		const dateB = new Date(cellB).getTime();
-
-		let comparison = 0;
-		if (!isNaN(dateA) && !isNaN(dateB)) {
-			comparison = dateA - dateB;
-		} else {
-			const numA = parseFloat(cellA);
-			const numB = parseFloat(cellB);
-
-			if (!isNaN(numA) && !isNaN(numB)) {
-				comparison = numA - numB;
-			} else {
-				comparison = cellA.localeCompare(cellB);
-			}
-		}
-
-		return isAscending ? comparison : -comparison;
-	});
-
-	// Re-append sorted rows to the tbody
-	rows.forEach((row) => tbody.appendChild(row));
 }
