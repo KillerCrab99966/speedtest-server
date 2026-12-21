@@ -352,7 +352,7 @@ function pageResults(results, currentPage, resultsPerPage) {
 
 async function fetchResults(period) {
 	try {
-		const response = await fetch(`/api/results?period=${period}`);
+		const response = await fetch(`api/results?period=${period}`);
 
 		if (!response.ok) {
 			throw new Error("Failed to fetch results");
@@ -368,7 +368,7 @@ async function fetchResults(period) {
 
 async function fetchNext() {
 	try {
-		const response = await fetch("/api/next");
+		const response = await fetch("api/next");
 
 		if (!response.ok) {
 			throw new Error("Failed to fetch next test time");
