@@ -10,9 +10,9 @@
 	--text-secondary: light-dark(hsl(0, 0%, 30%), hsl(0, 0%, 75%));
 	--text-link: hsl(220, 100%, 60%);
 
-	--next-test: light-dark(hsl(39, 100%, 70%), hsl(39, 100%, 60%));
-	--next-test-border: light-dark(hsl(39, 100%, 50%), hsl(39, 100%, 40%));
-	--next-test-text: light-dark(hsl(39, 100%, 40%), hsl(39, 100%, 30%));
+	--next-test: light-dark(hsl(39, 100%, 70%), hsl(41, 100%, 45%));
+	--next-test-border: light-dark(hsl(39, 100%, 50%), hsl(39, 100%, 60%));
+	--next-test-text: light-dark(hsl(39, 100%, 40%), hsl(39, 100%, 75%));
 
 	--dimmer-colour: hsla(0, 0%, 0%, 70%);
 }
