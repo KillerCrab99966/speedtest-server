@@ -46,6 +46,7 @@ type Config struct {
 }
 
 func getConfig() (Config, error) {
+	pflag.StringP("config", "c", "", "Path to config file")
 	pflag.StringP("address", "a", "127.0.0.1:8080", "Address to bind server to")
 	pflag.StringP("schedule", "s", "6 */2 * * *", "The cron expression to run speedtests on")
 	pflag.StringP("database", "d", "./results.db", "The path to the SQLite database")
@@ -60,12 +61,17 @@ func getConfig() (Config, error) {
 
 	viper.BindPFlags(pflag.CommandLine)
 
-	viper.SetConfigName("config")
+	if configPath, _ := pflag.CommandLine.GetString("config"); configPath != "" {
+		viper.SetConfigFile(configPath)
+	} else {
 
-	viper.AddConfigPath(".")
-	if userConfigDir, err := os.UserConfigDir(); err == nil {
-		appConfigDir := filepath.Join(userConfigDir, "speedtest-server")
-		viper.AddConfigPath(appConfigDir)
+		viper.SetConfigName("config")
+
+		viper.AddConfigPath(".")
+		if userConfigDir, err := os.UserConfigDir(); err == nil {
+			appConfigDir := filepath.Join(userConfigDir, "speedtest-server")
+			viper.AddConfigPath(appConfigDir)
+		}
 	}
 
 	viper.SetEnvPrefix("SPEEDTEST")
