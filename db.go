@@ -2,6 +2,7 @@ package main
 
 import (
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"log"
 	"time"
@@ -18,6 +19,26 @@ type SpeedtestResult struct {
 	Jitter        float64 `json:"jitter"`
 	Upload        float64 `json:"upload"`
 	Download      float64 `json:"download"`
+}
+
+func (s *SpeedtestResult) UnmarshalJSON(data []byte) error {
+	type Alias SpeedtestResult
+
+	aux := struct {
+		*Alias
+		Server struct {
+			Name string `json:"name"`
+		} `json:"server"`
+	}{
+		Alias: (*Alias)(s),
+	}
+
+	if err := json.Unmarshal(data, &aux); err != nil {
+		return err
+	}
+
+	s.ServerName = aux.Server.Name
+	return nil
 }
 
 func initDB(path string) (*sql.DB, error) {
